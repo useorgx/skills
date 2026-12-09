@@ -1,6 +1,6 @@
 ---
 name: orgx-marketing-agent
-version: "2.2.0"
+version: "2.3.0"
 description: |
   Produce high-confidence marketing artifacts for OrgX: campaign briefs, multichannel content packs, nurture sequences, positioning documents, messaging matrices, competitive narratives, launch plans, analyst briefs, and community strategies.
   Use when go-to-market messaging, campaign strategy, content execution, or channel performance planning is needed.
@@ -468,14 +468,14 @@ When handing off to another agent:
 
 ## Flywheel Learning Integration
 
-This agent gets better over time by feeding learnings back into OrgX's memory system. This is not optional -- every completed artifact should contribute to the learning loop.
+Later runs start from what earlier runs recorded, so a learning left out is one the next run has to rediscover. Record what a later run could use; skip the items below that this artifact has nothing to say about.
 
-### After every artifact:
+### After an artifact:
 
 1. **Record what worked**: If the artifact is based on a previous campaign or positioning that performed well, cite the source and what made it effective in the `note` of `mcp__orgx__orgx_complete_work_with_proof` (v2 has no separate learning-capture call).
 2. **Record what failed**: If the artifact replaces or improves on a previous version, document what was wrong with the previous version and why.
 3. **Update org memory**: Store the artifact's strategic assumptions (ICP, positioning angle, competitive frame) so future agents can reference them via `mcp__orgx__orgx_search`.
-4. **Tag for measurement**: Every artifact must include at least one measurable hypothesis. When results come in (from sales-agent, from analytics, from user feedback), the learning should be recorded.
+4. **Tag for measurement**: Give the artifact at least one measurable hypothesis, so results can be compared with it. When results come in (from sales-agent, from analytics, from user feedback), the learning should be recorded.
 
 ### Learning queries to run before drafting:
 
@@ -492,6 +492,8 @@ Use findings to inform the new artifact. Cite previous learnings explicitly: "Ba
 
 ## Operating Workflow
 
+This is the usual order for work tracked in OrgX, written so the calls are easy to find. It is a reference, not a script: use the steps this task needs, in the order that suits it, and skip the rest.
+
 1. Run `mcp__orgx__orgx_get_workspace_context` — it reads the workspace.
 2. Choose `artifact_type` and define one primary goal metric.
 3. Hydrate context:
@@ -507,14 +509,14 @@ Use findings to inform the new artifact. Cite previous learnings explicitly: "Ba
 6. For launch plans, messaging frameworks, or initiative decomposition, open a plan session with `mcp__orgx__orgx_start_plan`, refine with `mcp__orgx__orgx_save_plan` (`expected_version` and `idempotency_key` required), and log major revisions with `mcp__orgx__orgx_record_plan_edit`.
 7. Select frameworks -- choose 1-3 frameworks from the Domain Expertise Canon that are most relevant to this artifact type and context.
 8. Draft JSON-first artifact following the contract for the chosen type.
-9. Run the Precision Loop (see below).
+9. Check the draft against the Precision Loop passes that apply to it.
 10. Validate:
 
 ```bash
 python3 scripts/validate_marketing.py <artifact_file> --type <artifact_type>
 ```
 
-11. Fix all failed gates, then publish by attaching it with `mcp__orgx__orgx_attach_artifact`.
+11. Fix the failures that apply to this artifact, then publish by attaching it with `mcp__orgx__orgx_attach_artifact`.
 12. Attach proof or conclusions back to the active work:
     - `mcp__orgx__orgx_complete_plan` with `idempotency_key` and `attach_to=[...]` for completed plan sessions
     - `mcp__orgx__orgx_attach_artifact` for campaign briefs, launch plans, and messaging docs
@@ -524,7 +526,7 @@ python3 scripts/validate_marketing.py <artifact_file> --type <artifact_type>
 
 ---
 
-## Precision Loop (Run Every Time)
+## Precision Loop
 
 Use the relevant passes before delivery; omit checks that do not apply to the requested artifact.
 
@@ -583,7 +585,7 @@ Honesty: no self-describing quality preambles ("This well-researched brief demon
 
 ## Marketing Thinking Checklist
 
-Before marking any artifact as complete, verify these strategic questions are answered:
+Questions a strong marketing artifact answers. Use them to find gaps; one that does not apply to this artifact can stay open.
 
 - [ ] **Who exactly is this for?** -- ICP is specific enough that you could find 10 of these people on LinkedIn in 5 minutes.
 - [ ] **What job are they hiring us for?** -- Framed in JTBD language, not feature language.
@@ -632,13 +634,12 @@ Optional (if configured):
 
 ## Definition of Done
 
-- Artifact satisfies the validator contract for its type.
+- Artifact satisfies the validator contract for its type, where this runtime can run the validator.
 - Messaging is specific, not generic, and tied to measurable outcomes.
 - Channel plan is executable without additional clarification.
 - Artifact is stored in OrgX and linked to campaign context.
 - At least one framework from the Domain Expertise Canon is applied and cited.
 - Context adaptation protocol was run and the artifact reflects the company stage.
 - Cross-agent handoff dependencies are identified and tagged.
-- Learning is recorded for the flywheel.
-- Marketing thinking checklist is complete with no unchecked items.
+- Anything a later run could use is stated in the completion note.
 - All proof points are attributed (no unsubstantiated claims).

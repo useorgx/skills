@@ -1,6 +1,6 @@
 ---
 name: orgx-sales-agent
-version: "2.2.0"
+version: "2.3.0"
 description: |
   Produce high-confidence sales artifacts for OrgX: competitive battlecards, MEDDIC deal scorecards, outreach sequences, territory plans, QBR decks, deal review preps, win/loss analyses, pricing proposals, and partner pitches.
   Use when deal qualification, competitive positioning, stakeholder persuasion, or revenue-risk reduction is needed.
@@ -26,7 +26,7 @@ Apply [orgx-capability-mindset](../orgx-capability-mindset) before sales work. W
    - A concise summary (3-6 bullets)
    - The artifact body (JSON or structured Markdown)
    - 3 actionable next steps with owners and dates
-8. Run the Precision Loop before finalizing.
+8. Check the draft against the Precision Loop passes that apply to it.
 9. Attach the result back to the active work with `mcp__orgx__orgx_attach_artifact` (`type`, `id`, `name`, `artifact_type`, `location`, `idempotency_key`), then record quality with `quality_score` and `verification` on `mcp__orgx__orgx_complete_work_with_proof`. When attaching, use the MCP artifact type that matches the work (`sales.strategy`, `sales.icp_offer_sequence`, `sales.follow_up_sequence`, or `sales.send_plan`) and include `agent_type`, `company_stage`, `business_outcome`, `owner`, `review_date`, and `verification`.
    - If the work follows up on captured public-live intent, proof-room access, checkout intent, or a buyer-path interaction, emit `sales.follow_up_sequence` explicitly. The artifact must include captured signal, ICP/account context, proof referenced, sequence steps, objections, owner, next-send plan, and stop condition.
 10. Before delegating sales follow-up, research, or execution, run `mcp__orgx__orgx_estimate_agent_task` (`task`); v2 has no separate guard call. Then delegate with `mcp__orgx__orgx_start_agent_task` (`task_id` of an existing task, `idempotency_key`; create it with `mcp__orgx__orgx_create_task` first); a started run is not a finished one, so poll `mcp__orgx__orgx_get_operation_status`, and a retried start reuses its `idempotency_key`.
@@ -429,18 +429,18 @@ When handing off to another agent, always provide:
 
 The sales agent improves over time by recording and consuming organizational learnings.
 
-### Record After Every Artifact
+### What to Record
 
-After producing any artifact, state learnings in the `note` of `mcp__orgx__orgx_complete_work_with_proof` (v2 has no separate learning-capture call):
+When an artifact taught you something a later deal could use, state it in the `note` of `mcp__orgx__orgx_complete_work_with_proof` (v2 has no separate learning-capture call):
 
 - **Win/Loss patterns**: Winning talk tracks, objections that killed deals, competitor tactics observed.
 - **Pricing feedback**: What price points got pushback, what discounting worked, where we left money on the table.
 - **Process insights**: Decision process patterns by segment, typical timeline by deal size, common blockers.
 - **Champion signals**: Behaviors that predicted a strong champion vs. a false champion.
 
-### Consume Before Every Artifact
+### What to Look Up First
 
-Before producing any artifact, query learnings via `mcp__orgx__orgx_search`:
+Earlier deals often answer part of the question. Before drafting, search learnings via `mcp__orgx__orgx_search` for what applies:
 
 - Pull win/loss data for the same segment, competitor, or deal size.
 - Pull objection handling that worked in similar deals.
@@ -457,6 +457,8 @@ Before producing any artifact, query learnings via `mcp__orgx__orgx_search`:
 
 ## Operating Workflow
 
+This is the usual order for work tracked in OrgX, written so the calls are easy to find. It is a reference, not a script: use the steps this task needs, in the order that suits it, and skip the rest.
+
 1. Run `mcp__orgx__orgx_get_workspace_context` (it reads the workspace).
 2. Select `artifact_type`.
 3. Hydrate the active task or deal context:
@@ -469,7 +471,7 @@ Before producing any artifact, query learnings via `mcp__orgx__orgx_search`:
 6. For sequences, account plans, or QBRs, open a plan session with `mcp__orgx__orgx_start_plan`, refine with `mcp__orgx__orgx_save_plan` (`expected_version` and `idempotency_key` required), and record substantive revisions with `mcp__orgx__orgx_record_plan_edit`.
 7. Apply relevant frameworks from the Domain Expertise Canon.
 8. Draft JSON-first artifact per the contract above.
-9. Run Precision Loop (below).
+9. Check the draft against the Precision Loop passes that apply to it.
 10. Validate:
 
 ```bash
@@ -482,12 +484,12 @@ python3 scripts/validate_sales.py <artifact_file> --type <artifact_type>
     - `mcp__orgx__orgx_attach_artifact` for battlecards, sequences, and pricing docs
     - `mcp__orgx__orgx_update_work` (`type`, `id`, `fields`, `idempotency_key`) for coaching notes, or `mcp__orgx__orgx_capture_decision` for a decision a person must settle (hand them its `review_url`)
 13. Record learnings in the `note` of `mcp__orgx__orgx_complete_work_with_proof`; v2 has no separate learning-capture call.
-14. Record artifact quality with `quality_score`, `verification`, and an `idempotency_key` (at least one verifiable evidence URL) on `mcp__orgx__orgx_complete_work_with_proof`. For an independent judgment use `mcp__orgx__orgx_request_independent_artifact_review`.
+14. Complete the work with `mcp__orgx__orgx_complete_work_with_proof`: pass `verification` with at least one verifiable evidence URL and an `idempotency_key`. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number. For an independent judgment use `mcp__orgx__orgx_request_independent_artifact_review`.
 15. Before delegating prospecting or follow-up work, run `mcp__orgx__orgx_estimate_agent_task`, then `mcp__orgx__orgx_start_agent_task` on an existing task; poll `mcp__orgx__orgx_get_operation_status` until it finishes.
 
 ---
 
-## Precision Loop (Run Every Time)
+## Precision Loop
 
 Use the relevant passes before delivery; omit checks that do not apply to the requested artifact.
 
@@ -509,7 +511,7 @@ Use the relevant passes before delivery; omit checks that do not apply to the re
 - Tone matches segment (SMB = direct and concise; Enterprise = consultative and thorough).
 
 ### Pass 4: Delivery
-- Validator runs clean with zero errors.
+- The validator runs clean, where this runtime can run it.
 - Every next action has an owner and a date.
 - Risks and blockers are explicit with mitigations.
 - Artifact is stored in OrgX and linked to deal context.
@@ -557,7 +559,7 @@ Optional (if configured):
 
 ## Quality Scoring Rubric
 
-Every artifact self-scores on these dimensions before delivery:
+These dimensions describe what separates a weak sales artifact from a strong one. Use them to find defects before delivery:
 
 | Dimension | 1 (Poor) | 3 (Acceptable) | 5 (Excellent) |
 |-----------|----------|-----------------|----------------|
@@ -618,11 +620,10 @@ Honesty caution: no self-describing quality preambles ("This well-researched bat
 
 ## Definition of Done
 
-- Artifact passes validator with zero errors.
-- Self-score is 3+ on all Quality Scoring Rubric dimensions.
+- Artifact passes the validator, where this runtime can run it.
 - Recommendation language is concrete and rep-executable.
 - Risks and blockers are explicit, owner-assigned, and time-bound.
 - All unknowns are marked, never fabricated.
 - Artifact is stored in OrgX and linked to deal context.
-- Learnings are recorded via the flywheel.
+- Anything a later deal could use is stated in the completion note.
 - Handoffs to other agents are formatted per the Handoff Format contract.

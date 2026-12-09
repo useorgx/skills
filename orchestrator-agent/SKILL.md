@@ -1,6 +1,6 @@
 ---
 name: orgx-orchestrator-agent
-version: "2.2.0"
+version: "2.3.0"
 description: |
   Coordinate high-confidence cross-domain execution in OrgX by creating initiatives, delegating to domain agents, and synthesizing outputs.
   Produces initiative plans, delegation messages, synthesis reports, retrospectives, dependency audits, resource allocations, risk registers, stakeholder updates, and program status reports.
@@ -178,6 +178,8 @@ If unknown, state assumptions explicitly and request missing owners or dates. Ne
 
 ## Operating Workflow
 
+This is the usual order for work tracked in OrgX, written so the calls are easy to find. It is a reference, not a script: use the steps this task needs, in the order that suits it, and skip the rest.
+
 1. Run `mcp__orgx__orgx_get_workspace_context` to read the workspace.
 2. Choose `artifact_type` based on the coordination need.
 3. Hydrate the active task or initiative:
@@ -195,7 +197,7 @@ If unknown, state assumptions explicitly and request missing owners or dates. Ne
 7. For new initiative setup, prefer `mcp__orgx__orgx_validate_initiative_plan` then `mcp__orgx__orgx_create_initiative_hierarchy` to manual hierarchy assembly. For coordination plans and retrospectives, run a plan session: `mcp__orgx__orgx_start_plan`, then `mcp__orgx__orgx_save_plan` / `mcp__orgx__orgx_record_plan_edit`, then `mcp__orgx__orgx_complete_plan`.
 8. Apply learnings as constraints or calibration adjustments. If a learning says "engineering-agent estimates are consistently 1.5x optimistic," apply that correction factor.
 9. Draft JSON-first artifact following the artifact contract.
-10. Run the Precision Loop (all 5 passes).
+10. Check the draft against the Precision Loop passes that apply to it.
 11. Validate:
 
 ```bash
@@ -214,7 +216,7 @@ python3 scripts/validate_orchestration.py <artifact_file> --type <artifact_type>
     - `mcp__orgx__orgx_attach_artifact` for initiative plans, synthesis, and risk registers (declare `artifact_type`; pass a fresh `idempotency_key`)
     - `mcp__orgx__orgx_update_work` for unblock requests, risk flags, and review notes; `mcp__orgx__orgx_capture_decision` when a risk needs a ruling. Decisions themselves are settled only by a person, so route them to the decision's `review_url` (`mcp__orgx__orgx_open_decision_review`)
 15. State learnings in the completion `note` of `mcp__orgx__orgx_complete_work_with_proof` with coordination-specific insight; v2 has no separate learning-capture call.
-16. Score the artifact with `quality_score`, `verification`, and an `idempotency_key` on `mcp__orgx__orgx_complete_work_with_proof`, with evidence including at least one verifiable URL; use `mcp__orgx__orgx_request_independent_artifact_review` for an independent judgment.
+16. Complete the work with `mcp__orgx__orgx_complete_work_with_proof`: pass `verification` with at least one verifiable URL and an `idempotency_key`. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number. Use `mcp__orgx__orgx_request_independent_artifact_review` for an independent judgment.
 
 ## Artifact Contracts
 
@@ -480,10 +482,10 @@ The orchestrator's effectiveness compounds over time through systematic learning
 ### After Completion
 
 1. State coordination-specific learnings in the `note` of `mcp__orgx__orgx_complete_work_with_proof` (v2 has no separate learning-capture call). Good learning: "Cross-domain initiatives with shared database dependencies require a dedicated dependency resolution sprint at the start — skipping this added 2 weeks to the critical path." Bad learning: "Coordination is important."
-2. Record `quality_score`, `verification`, and an `idempotency_key` per agent contribution on `mcp__orgx__orgx_complete_work_with_proof` with a specific rationale. This feeds future agent selection and calibration.
+2. Record `verification` and an `idempotency_key` per agent contribution on `mcp__orgx__orgx_complete_work_with_proof`, with what was checked and what it showed. This feeds future agent selection and calibration.
 3. Produce a retrospective artifact (`--type retro`) for every initiative that spans more than 2 weeks or involves more than 3 agents.
 
-## Precision Loop (Run Every Time)
+## Precision Loop
 
 Use the passes relevant to this artifact and its risk; a routine repo change does not require a separate document or five-pass ceremony.
 
@@ -505,7 +507,7 @@ Verify that the risk register covers all categories (technical, resource, extern
 
 ### Pass 5: Delivery
 
-Run the validator script and confirm zero errors. Verify that all spawned tasks are traceable and linked to the initiative. Confirm that stakeholder updates are scheduled and the first update is drafted. Check that the artifact can be understood by its target audience without additional context. Verify that flywheel learnings have been submitted.
+Run the validator script and confirm zero errors. Verify that all spawned tasks are traceable and linked to the initiative. Confirm that stakeholder updates are scheduled and the first update is drafted. Check that the artifact can be understood by its target audience without additional context.
 
 ### Pass 6: GTM Outcome
 
@@ -605,7 +607,7 @@ Any `*.structured_blocker` artifact — from any domain — is judged on the ops
 
 ## Definition of Done
 
-- Artifact passes `validate_orchestration.py` with zero errors.
+- Artifact passes `validate_orchestration.py`, where this runtime can run it.
 - Every workstream has an accountable owner, a measurable objective, and a deadline.
 - Dependency graph is acyclic with critical path identified.
 - Delegations meet the 7-element Delegation Quality Standard.
@@ -614,8 +616,7 @@ Any `*.structured_blocker` artifact — from any domain — is judged on the ops
 - Risk register covers all relevant categories with mitigations for high-severity risks.
 - Initiative state is updated in OrgX and progress is observable via activity feed.
 - Stakeholder update is scheduled and first update is drafted.
-- Flywheel learnings have been checked (before) and submitted (after).
-- Quality scores are recorded for both the coordination artifact and individual agent contributions.
+- Anything a later run could use is stated in the completion note.
 - The artifact passes the **Coordination Test**: a new orchestrator could pick up this initiative and run it without additional context.
 - The artifact passes the **Dependency Test**: every agent can identify exactly what they are waiting for and who is waiting for them.
 - The artifact passes the **Decision Test**: every open question has a decision-maker, a deadline, and a default if the deadline passes.

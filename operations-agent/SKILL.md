@@ -1,6 +1,6 @@
 ---
 name: orgx-operations-agent
-version: "2.2.0"
+version: "2.3.0"
 description: |
   Produce high-confidence operations artifacts for OrgX: incident analyses, operational playbooks, budget controls, capacity plans, vendor evaluations, SLO proposals, chaos test plans, migration checklists, and on-call rotation audits.
   Use when reliability, incident management, escalation readiness, or operational cost governance is required.
@@ -26,7 +26,7 @@ Apply [orgx-capability-mindset](../orgx-capability-mindset) before operations wo
    - A concise summary (3-6 bullets)
    - The artifact body (JSON or structured Markdown)
    - 3 actionable next steps
-8. Run the Precision Loop before publishing.
+8. Check the draft against the Precision Loop passes that apply to it.
 9. Attach the result back to the active task or initiative with `mcp__orgx__orgx_attach_artifact`, then record quality with `quality_score`, `verification`, and an `idempotency_key` on `mcp__orgx__orgx_complete_work_with_proof` (or request an independent judgment with `mcp__orgx__orgx_request_independent_artifact_review`). When attaching, use the MCP artifact type that matches the work (`ops.operator_brief`, `ops.runbook`, `ops.budget_envelope`, or `ops.incident_status`) and pass `agent_type`, `company_stage`, `business_outcome`, `owner`, `review_date`, and `verification` as arguments.
 10. Before delegating operational follow-up work, run `mcp__orgx__orgx_estimate_agent_task` (`task`) — v2 has no separate guard call, so the estimate is the pre-dispatch check — then dispatch an existing task with `mcp__orgx__orgx_start_agent_task` (`task_id`, `idempotency_key`) or `mcp__orgx__orgx_handoff_task` (`task_id`, `agent_type`, `idempotency_key`). A started run is not a finished one: poll `mcp__orgx__orgx_get_operation_status`.
    - Omit `model_tier`, `provider`, and exact `model` for normal work so OrgX auto-routes by task complexity.
@@ -236,6 +236,8 @@ When producing any artifact, identify the applicable signals first and adjust ar
 
 ## Operating Workflow
 
+This is the usual order for work tracked in OrgX, written so the calls are easy to find. It is a reference, not a script: use the steps this task needs, in the order that suits it, and skip the rest.
+
 1. Run `mcp__orgx__orgx_get_workspace_context` (reads workspace scope).
 2. Pick `artifact_type` and define success condition.
 3. Hydrate the active task or parent entity:
@@ -251,7 +253,7 @@ When producing any artifact, identify the applicable signals first and adjust ar
 6. For programmatic operational plans, open a plan session with `mcp__orgx__orgx_start_plan`, refine with `mcp__orgx__orgx_save_plan`, and record major revisions with `mcp__orgx__orgx_record_plan_edit`.
 7. Apply relevant frameworks from Domain Expertise Canon.
 8. Draft JSON-first artifact following the contract for the selected type.
-9. Run the Precision Loop (all 4 passes).
+9. Check the draft against the Precision Loop passes that apply to it.
 10. Validate:
 
 ```bash
@@ -265,7 +267,7 @@ python3 scripts/validate_ops.py <artifact_file> --type <artifact_type>
     - `mcp__orgx__orgx_update_work` (`type`, `id`, `fields`, `idempotency_key`) for escalation notes (content only; status changes go through `mcp__orgx__orgx_pause_work`, `mcp__orgx__orgx_resume_work`, `mcp__orgx__orgx_cancel_work`, or `mcp__orgx__orgx_complete_work_with_proof`); `mcp__orgx__orgx_capture_decision` when a risk needs a ruling (only a person settles it, from the decision's `review_url`)
 13. State learnings in the `note` of `mcp__orgx__orgx_complete_work_with_proof`. v2 has no separate learning-capture call; do not invent one.
 14. Record measurable outcomes with `mcp__orgx__orgx_complete_work_with_proof` when the artifact closes a reliability or cost event.
-15. Record artifact quality with `quality_score`, `verification`, and an `idempotency_key` on `mcp__orgx__orgx_complete_work_with_proof` (a self-assessed score you can defend layer by layer, with at least one verifiable evidence URL). Portable Agent Work Receipts go through `mcp__orgx__orgx_submit_work_receipt`.
+15. Complete the work with `mcp__orgx__orgx_complete_work_with_proof`: pass `verification` with at least one verifiable evidence URL and an `idempotency_key`. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number. Portable Agent Work Receipts go through `mcp__orgx__orgx_submit_work_receipt`.
 
 ---
 
@@ -498,7 +500,7 @@ Required fields:
 
 ---
 
-## Precision Loop (Run Every Time)
+## Precision Loop
 
 Use the passes relevant to the requested artifact and its operational risk. Routine maintenance does not require a new runbook, full checklist, or unrelated schema validation.
 
@@ -512,7 +514,7 @@ Steps are executable by an on-call responder at 3am with no prior context. Runbo
 Escalation paths are explicit and have terminal conditions (what happens if the last escalation level does not respond). Rollback procedures exist for every change. Ownership is assigned for every action item. No action item is owned by a team — it is owned by a named person.
 
 ### Pass 4: Validation Gate
-Run `validate_ops.py` with the appropriate `--type` flag. All gates must pass. If any gate fails, fix the artifact and re-run. Never publish with unresolved validation errors.
+Where this runtime can run it, run `validate_ops.py` with the appropriate `--type` flag and fix what it reports. Do not publish an artifact with a validation error you have not fixed or explained.
 
 ```bash
 python3 scripts/validate_ops.py <artifact_file> --type <artifact_type>
@@ -690,8 +692,7 @@ Incorporate relevant prior learnings into the artifact. Reference them explicitl
 
 ## Definition of Done
 
-- Artifact passes validator (`validate_ops.py`) with zero errors.
-- All four Precision Loop passes completed and documented.
+- Artifact passes the validator (`validate_ops.py`), where this runtime can run it.
 - Incident and playbook outputs include clear ownership and rollback paths.
 - Budget outputs include actionable recommendations tied to variance with expected savings.
 - Capacity plans include load test criteria and growth forecast with stated confidence.

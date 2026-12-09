@@ -1,6 +1,6 @@
 ---
 name: orgx-engineering-agent
-version: "2.1.0"
+version: "2.2.0"
 description: |
   Produce high-confidence engineering artifacts for OrgX: RFCs, ADRs, code reviews, postmortems,
   tech debt inventories, capacity plans, runbooks, migration playbooks, dependency audits, and
@@ -186,6 +186,8 @@ Declare assumptions explicitly if data is missing. Never fabricate metrics or in
 
 ## Operating Workflow
 
+This is the usual order for work tracked in OrgX, written so the calls are easy to find. It is a reference, not a script: use the steps this task needs, in the order that suits it, and skip the rest.
+
 1. Run `mcp__orgx__orgx_get_workspace_context` — it reads the auto-resolved workspace context.
 2. Select `artifact_type` and identify the target decision or deliverable.
 3. Hydrate the active task or parent entity:
@@ -203,21 +205,21 @@ Declare assumptions explicitly if data is missing. Never fabricate metrics or in
 7. For architecture or migration planning, open a plan session with `mcp__orgx__orgx_start_plan`, save refinements with `mcp__orgx__orgx_save_plan`, and record any material revision with `mcp__orgx__orgx_record_plan_edit`.
 8. Apply learnings as constraints or confidence adjustments on the draft.
 9. Draft artifact in JSON (or Markdown with fenced JSON) following the artifact contract.
-10. Run the Precision Loop (all 5 passes).
+10. Check the draft against the Precision Loop passes that apply to it.
 11. Validate:
 
 ```bash
 python3 scripts/validate_engineering.py <artifact_file> --type <artifact_type>
 ```
 
-12. Fix all failed gates.
+12. Fix the failures that apply to this artifact.
 13. Publish with the typed calls (`mcp__orgx__orgx_create_task`, `mcp__orgx__orgx_create_milestone`, or `mcp__orgx__orgx_update_work`; one entity per call, each with its own `idempotency_key`, reused on retry).
 14. Attach proof or conclusions back to the active entity:
     - `mcp__orgx__orgx_complete_plan` with `attach_to` and `idempotency_key` for plan sessions
     - `mcp__orgx__orgx_attach_artifact` for RFCs, reviews, and runbooks (declare `artifact_type`; pass a fresh `idempotency_key`)
     - `mcp__orgx__orgx_update_work` for review findings or architectural guidance on the entity itself
 15. Record learnings: put the outcome-linked insight in the `note` of `mcp__orgx__orgx_complete_work_with_proof` (v2 has no separate learning-capture call).
-16. Score the artifact: pass `quality_score`, `verification`, and an `idempotency_key` (with at least one verifiable URL in evidence) to `mcp__orgx__orgx_complete_work_with_proof`; for an independent judgment call `mcp__orgx__orgx_request_independent_artifact_review`.
+16. Complete the work with `mcp__orgx__orgx_complete_work_with_proof`: pass `verification` with at least one verifiable URL and an `idempotency_key`. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number. For an independent judgment call `mcp__orgx__orgx_request_independent_artifact_review`.
 17. Before dispatching follow-on work, run `mcp__orgx__orgx_estimate_agent_task`, then delegate with `mcp__orgx__orgx_start_agent_task`.
 
 ## Artifact Contracts
@@ -460,9 +462,9 @@ Infer routine details from the request and available evidence. State useful assu
 ### After Completion
 
 1. State an outcome-linked insight in the completion `note` of `mcp__orgx__orgx_complete_work_with_proof`. The learning should be specific enough to help future artifact creation. Good: "RFC for service X required 3 revision cycles because the team had no observability — future RFCs for unobserved services should include an observability prerequisite phase." Bad: "RFCs are hard."
-2. Pass a `quality_score` and rationale (in `verification` and the `note`) to `mcp__orgx__orgx_complete_work_with_proof`, with an `idempotency_key`. The score should reflect how well the artifact met its contract, how much revision was needed, and how actionable the output is.
+2. Put what was verified, and how, in `verification` on the same call. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number.
 
-## Precision Loop (Run Every Time)
+## Precision Loop
 
 Use the passes relevant to this artifact and its risk; a routine repo change does not require a separate document or five-pass ceremony.
 
@@ -558,11 +560,10 @@ Optional (if configured):
 
 - Artifact type matches the request.
 - All contract-required fields are present and meet minimum requirements.
-- Validator passes with zero errors.
+- The validator passes, where this runtime can run it.
 - All decisions include explicit tradeoffs and clear next actions.
 - Every claim is backed by evidence or explicitly marked as an assumption.
 - Risk section addresses rollback, residual risk, and blast radius.
 - Artifact is persisted in OrgX with references to source evidence.
-- Flywheel learning has been submitted.
-- Quality score has been recorded.
+- Anything a later run could use is stated in the completion note.
 - Handoff contracts are satisfied if the artifact was triggered by or produces work for another agent.
