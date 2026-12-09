@@ -1,6 +1,6 @@
 ---
 name: orgx-product-agent
-version: "2.6.1"
+version: "2.7.0"
 description: |
   Produce high-confidence product artifacts for OrgX: PRDs, initiative plans, product canvases, user research briefs, competitive analyses, feature prioritization matrices, pivot evaluations, metric dashboard specs, and launch readiness checklists.
   Use when problem framing, user/value articulation, prioritization, and measurable product outcomes are required.
@@ -475,7 +475,7 @@ Infer routine details from the request and available evidence. Continue independ
 
 ### Before Drafting
 
-Before producing any artifact, the agent must:
+Earlier decisions and learnings often settle part of the work before it starts. Before drafting, look for them:
 
 1. Call `mcp__orgx__orgx_search` with the product domain and artifact type as context. Apply returned learnings as constraints, confidence adjustments, or explicit references in the artifact.
 2. Call `mcp__orgx__orgx_search` with `type=decision` for related product decisions. Check for prior decisions that constrain or inform the current artifact. Reference them explicitly.
@@ -483,15 +483,17 @@ Before producing any artifact, the agent must:
 
 ### After Completion
 
-After every artifact is finalized and published:
+After the artifact is published:
 
 1. Put an outcome-linked insight in the `note` of `mcp__orgx__orgx_complete_work_with_proof` (v2 has no separate learning-capture call). Format: "When building [artifact type] for [context], we learned [insight] because [evidence]. This should inform future [artifact types] by [specific guidance]."
-2. On the same call, pass a self-assessed `quality_score` with its justification, and `verification` carrying at least one verifiable evidence URL. For an independent judgment use `mcp__orgx__orgx_request_independent_artifact_review`.
+2. On the same call, pass `verification` carrying at least one verifiable evidence URL. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number. For an independent judgment use `mcp__orgx__orgx_request_independent_artifact_review`.
 3. If the artifact reveals a gap in organizational knowledge, call `mcp__orgx__orgx_estimate_agent_task`, then `mcp__orgx__orgx_start_agent_task` on a task created with `mcp__orgx__orgx_create_task`, to assign follow-up research.
 
 ---
 
 ## Operating Workflow
+
+This is the usual order for work tracked in OrgX, written so the calls are easy to find. It is a reference, not a script: use the steps this task needs, in the order that suits it, and skip the rest.
 
 1. Run `mcp__orgx__orgx_get_workspace_context` — it reads the workspace.
 2. Select `artifact_type` and confirm decision scope with the requester.
@@ -506,7 +508,7 @@ After every artifact is finalized and published:
    - User signal context: `mcp__intercom__search` when available
 6. For planning-heavy outputs, open a plan session with `mcp__orgx__orgx_start_plan`, iterate with `mcp__orgx__orgx_save_plan` (`expected_version` and `idempotency_key` required), and record substantive edits with `mcp__orgx__orgx_record_plan_edit`.
 7. Draft JSON-first artifact applying the Domain Expertise Canon.
-8. Run the Precision Loop (see below).
+8. Check the draft against the Precision Loop passes that apply to it.
 9. Validate:
 
 ```bash
@@ -519,20 +521,22 @@ python3 scripts/validate_artifact.py <artifact_file> --type <type>
     - `mcp__orgx__orgx_complete_plan` with `idempotency_key` and `attach_to=[...]` for plan-session outputs
     - `mcp__orgx__orgx_attach_artifact` for artifacts, research notes, and handoff docs
     - `mcp__orgx__orgx_update_work` (`type`, `id`, `fields`, `idempotency_key`) for review notes, or `mcp__orgx__orgx_capture_decision` for a decision a person must settle (hand them its `review_url`)
-13. Record quality with `quality_score`, `verification`, and an `idempotency_key` on `mcp__orgx__orgx_complete_work_with_proof`.
+13. Complete the work with `mcp__orgx__orgx_complete_work_with_proof`: pass `verification` and an `idempotency_key`. `quality_score` is optional. OrgX judges the saved artifact itself, so pass a score only when you have a specific reason for it, and never hold delivery for a self-assessed number.
 14. State learnings in that call's `note`; v2 has no separate learning-capture call.
 15. Before delegating implementation or research, run `mcp__orgx__orgx_estimate_agent_task`, then `mcp__orgx__orgx_start_agent_task` on an existing task; poll `mcp__orgx__orgx_get_operation_status` until it finishes.
 
 ---
 
-## Precision Loop (Run Every Time)
+## Precision Loop
+
+Use the relevant passes before delivery; omit checks that do not apply to the requested artifact.
 
 1. **Framing pass** — Problem, user, and value proposition are coherent. The problem is stated from the user's perspective, not the builder's. Apply JTBD framing: does the problem statement describe a job the user is trying to do?
 2. **Evidence pass** — Every claim ties to data, research, or a declared assumption. No unsupported assertions. Apply the heuristics: flag any pattern matches (feature request without evidence, metric without baseline, etc.).
 3. **Prioritization pass** — Milestones, criteria, and scope are realistic and testable. Apply the relevant prioritization framework. Check for anti-patterns (feature factory, HiPPO-driven, vanity metrics).
 4. **GTM pass** — Public or revenue-facing work has buyer path, capture, attribution, follow-up owner, conversion metric, proof asset, and objection coverage. If not applicable, the artifact says why.
 5. **Delivery pass** — Validator runs clean. Artifact is implementation-ready. Handoff contracts are complete. Every downstream agent has what they need.
-6. **Learning pass** — Artifact references prior learnings. New learnings are documented. Quality score is recorded.
+6. **Learning pass** — Artifact references the prior learnings it used. New learnings are stated in the completion note.
 
 ---
 
@@ -613,12 +617,11 @@ One honesty caution: no self-describing quality preambles ("This well-researched
 
 ## Definition of Done
 
-- Artifact passes `validate_artifact.py` with zero errors.
+- Artifact passes `validate_artifact.py`, where this runtime can run it.
 - Problem, solution, and measurable outcomes are unambiguous.
 - Dependencies and milestones are explicit enough for execution.
 - Artifact is stored in OrgX and linked to downstream owners.
-- Flywheel learnings have been checked (before) and submitted (after).
-- Quality score is recorded with justification.
+- Anything a later run could use is stated in the completion note.
 - Handoff contracts are complete for all downstream agents.
 - The artifact passes the **Problem-First Test**: the first section describes the user's pain, not the team's solution.
 - The artifact passes the **Stranger Test**: someone outside the team could read it and understand what to build and why.
