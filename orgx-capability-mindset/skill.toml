@@ -1,6 +1,6 @@
 name = "orgx-capability-mindset"
-version = "1.1.0"
-description = "Shared Software 3.0 and agentic-engineering judgment layer for all OrgX agents, with verifier gates, agent-native output rules, MCP progress ledger discipline, jagged-intelligence routing, and adversarial review."
+version = "2.5.0"
+description = "Shared judgment for OrgX agents. Route work by the requested outcome, deliver runnable and multimodal artifacts, verify behavior, and preserve human authority and accurate work receipts."
 entry_instructions = "SKILL.md"
 auto_load = true
 applies_to = ["xandy", "eli", "mark", "sage", "orion", "dana", "pace", "product", "engineering", "marketing", "sales", "design", "operations", "orchestrator"]
