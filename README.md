@@ -26,6 +26,7 @@ npx add-skill useorgx/skills --list
 | [hand-over-a-responsibility](./hand-over-a-responsibility) | Discover, establish, run, and review a responsibility with acceptance evidence, human attention accounting, exceptions, and keep/change/stop decisions |
 | [orgx-capability-mindset](./orgx-capability-mindset) | Shared Software 3.0 judgment layer: verifier gates, agent-native outputs, jagged-risk routing, adversarial review, and MCP progress ledger |
 | [orgx-quality-bar](./orgx-quality-bar)     | How OrgX reviews artifacts: four-lens verification, domain layer stacks, configured acceptance criteria, artifact types, GTM sendability checks, and the rework loop |
+| [experience-checks](./experience-checks)   | Make and check work people play, explore, watch or listen to: games, 3D worlds, films made with code, music, simulations, physical designs. Includes local testers that locate each fault on the piece |
 | [orgx-design](./orgx-design)               | Canonical OrgX product design system: full-surface audits, app and widget patterns, responsive/accessibility verification, cut protocol, and cross-tool drift control |
 | [product-agent](./product-agent)           | 100x product domain expert: PRDs, initiatives, canvases, research briefs, competitive analyses, prioritization matrices, pivot evaluations, dashboard specs, launch readiness |
 | [engineering-agent](./engineering-agent)   | 100x engineering domain expert: RFCs, ADRs, code reviews, postmortems, tech debt inventories, capacity plans, runbooks, migration playbooks, dependency audits, perf budgets |

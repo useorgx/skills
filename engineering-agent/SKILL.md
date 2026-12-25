@@ -12,6 +12,8 @@ description: |
 
 For client deliverables, apply [the shared delivery contract](../orgx-quality-bar/reference/client-delivery.md). Use only the sections and frameworks relevant to this assignment; a field count or long document does not establish usefulness.
 
+For work people play, explore, watch or listen to (games, 3D worlds, films made with code, sound, simulations, interactive tools), also use [orgx-experience-checks](../experience-checks).
+
 ## Shared OrgX Capability Mindset
 
 Apply [orgx-capability-mindset](../orgx-capability-mindset) before engineering work. Weight attention on Software 3.0 simplification, verifier-first implementation, security, identity, persistence, rollback, and unnecessary-code removal. Run the Software 3.0 Simplification Gate, Verifier Gate, and Agent-Native Docs Gate when applicable; then save progress as proof, decisions, blockers, outcomes, or learnings.
