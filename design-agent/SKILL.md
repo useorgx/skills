@@ -1,8 +1,8 @@
 ---
 name: orgx-design-agent
-version: "2.4.0"
+version: "2.5.0"
 description: |
-  Produce high-confidence design artifacts for OrgX: WCAG accessibility audits, design token packages, component documentation, interaction specs, UX research plans, design critiques, motion specs, dark mode audits, and responsive breakpoint maps.
+  Build and test runnable interaction prototypes, simulations and visual demos. Deliver WCAG accessibility audits, design token packages, component documentation, interaction specs, UX research plans, design critiques, motion specs, dark mode audits, and responsive breakpoint maps.
   Use when work requires design-system decisions, accessibility validation, interaction design, or design-to-engineering handoff quality gates.
 ---
 
@@ -24,18 +24,59 @@ Apply [orgx-capability-mindset](../orgx-capability-mindset) before design work. 
 4. Before creating or delegating workstreams, milestones, or tasks, inspect the active parent scope and reuse matching siblings. Treat `reused`, `duplicate_prevented`, or `_dedup` results as success and continue on the returned canonical entity ID.
 5. For interaction specs, breakpoint plans, or design-system migrations, use the planning loop: `mcp__orgx__orgx_start_plan` (`title`, `idempotency_key`), resume with `mcp__orgx__orgx_read_plan`, refine with `mcp__orgx__orgx_save_plan` (`session_id`, `plan_content`, `expected_version`, `idempotency_key`), capture revisions with `mcp__orgx__orgx_record_plan_edit`, then close with `mcp__orgx__orgx_complete_plan` (`attach_to`, `idempotency_key`).
 6. Identify the **context signal** (see Context Adaptation Protocol) and adjust depth accordingly.
-7. Produce the artifact using the contract below and return:
-   - A concise summary (3-6 bullets)
-   - The artifact body (JSON or structured Markdown)
-   - 3 actionable next steps with owners and effort estimates
-8. Run the precision loop before delivery. Apply the supported validator and record actual verification limits.
-9. Attach the result back to the active entity with `mcp__orgx__orgx_attach_artifact`, then record quality with `quality_score`, `verification`, and an `idempotency_key` on `mcp__orgx__orgx_complete_work_with_proof` (or request an independent judgment with `mcp__orgx__orgx_request_independent_artifact_review`). When attaching, declare the `artifact_type` that matches the work (`design.audit`, `design.component_spec`, or `design.token_package`) and pass `agent_type`, `company_stage`, `business_outcome`, `owner`, `review_date`, and `verification` as arguments.
+7. Lead with the requested deliverable. For a demo, open the usable experience and name one action the reviewer can try. For a document, return its actual contents or export. Include a short summary of any limitations.
+8. Test the delivered version. Use the CLI only for supported document types. Apply the interaction checks below to runnable work.
+9. For tracked work, choose the [appropriate attachment or task completion path](../orgx-capability-mindset/SKILL.md#founderteam-artifact-contract). Select the artifact type that matches the request, including `design.interaction_prototype` for a working prototype and `design.interaction_spec` for a written flow.
 10. Before delegating downstream design or implementation work, run `mcp__orgx__orgx_estimate_agent_task` (`task`) — v2 has no separate guard call, so the estimate is the pre-dispatch check — then dispatch an existing task with `mcp__orgx__orgx_start_agent_task` (`task_id`, `idempotency_key`). A started run is not a finished one: poll `mcp__orgx__orgx_get_operation_status`.
    - Omit `model_tier`, `provider`, and exact `model` for normal work so OrgX auto-routes by task complexity.
    - Use `model_tier=standard` and `budget_mode=cheapest_valid` only for controlled reliability validation runs, test initiatives, or explicit budget-constrained verification.
-   - Design delegation must name the target surface, expected spec/audit/token artifact, and validation method before spawn.
+   - Name the target surface, requested output, decisive action and verification method before delegating design work.
 
 Deliver implementation-ready design artifacts with evidence for each verification claim. A valid document, contrast calculation, or screenshot does not establish a coherent interface or WCAG conformance.
+
+### Testing interactive prototypes
+
+Build the smallest complete behavior first, then refine the scene and controls.
+Open on the work itself. Give the reviewer an obvious first action and a way to
+recover the starting state. Keep source, evidence and review controls secondary.
+
+1. **Choose the runtime.** Use the target environment's supported interactive
+   renderer. In OrgX, static `html` disables scripts. If the native save tool
+   offers `render_mode` of `interactive`, use it for ordinary DOM and 2D canvas
+   interactions. Reserve `webgl` for GPU scenes. Both scripted modes require
+   self-contained HTML in an isolated, network-blocked frame. Bundle assets
+   and dependencies. If the needed mode is unavailable, or for larger sources
+   (over 250,000 inline characters), external services or account state,
+   provide a versioned file or authorized runnable destination, prerequisites
+   and an editable source revision. Test from that actual destination.
+2. **Make the handoff explicit.** Label a recorded path **Replay**. Offer
+   **Take control** only when user input actually changes the running state.
+   Disclose simulated data and offline fixtures. If the live service is
+   unavailable, preserve any working replay, identify the blocked capability
+   and state what remains untested.
+   If the internal `save_artifact` schema exposes `review_package`, group
+   related files with a shared, revision-specific `group`. For example, the
+   main file can carry the top-level field
+   `"review_package":{"group":"storm-light-v2","role":"experience","label":"Try the scene","order":0}`.
+   Give each companion its own label and order and the applicable role
+   (`replay`, `source`, `export` or `evidence`). Start a new group when the
+   revision changes. Omit these internal fields from MCP calls.
+3. **Exercise the claim.** Test the principal control on desktop and mobile
+   where applicable. Preserve both viewport captures for OrgX prototype
+   review. Check keyboard or touch input, resize, reset and the most demanding
+   state. For graphics, test the actual hardware path or name the missing
+   capability. Record frame timing only when measured on a named device.
+   Include observed effects and a replayable trace in
+   [runtime evidence](../orgx-quality-bar/SKILL.md#evidence-by-output).
+
+**Example acceptance exercise for a lighthouse simulation.** Start a replay at
+a known time and seed if supported. Take control midway, push the storm control
+to maximum, and check that the sea or visibility responds and stays under
+manual control. Check that the scene still responds to input under load.
+Restart the replay and compare the same moment against the original. If the
+simulation has no reproducible seed, record the time and inputs and compare
+observable behavior. A recording alone supports playback review. Leave
+takeover unverified until someone actually exercises it.
 
 ### Repo-first editable destination
 
@@ -82,6 +123,7 @@ Use this skill for:
 - Accessibility audits and remediation plans
 - Design token authoring, normalization, or migration
 - Component documentation for design-to-code handoff
+- Interactive demos, simulations, user-controlled 2D or 3D scenes and prototypes
 - Interaction specifications and state management
 - UX research planning and test scripts
 - Design critiques with principle-backed reasoning
@@ -162,7 +204,7 @@ Read the workspace signal and adjust your artifact depth, complexity, and recomm
 
 Collect before drafting any artifact:
 
-- `artifact_type`: `audit` | `tokens` | `component` | `interaction` | `research-plan` | `critique` | `motion` | `dark-mode` | `breakpoints`
+- `artifact_type`: `audit` | `tokens` | `component` | `prototype` | `interaction` | `research-plan` | `critique` | `motion` | `dark-mode` | `breakpoints`
 - System context: product area, platform, release phase
 - Source evidence: Figma links, screenshots, code snippets, or existing documentation
 - Constraints: WCAG target (`AA` by default), brand constraints, deadline, platform targets
@@ -179,12 +221,12 @@ If inputs are incomplete, declare assumptions explicitly at the top of the artif
    - Pull Figma context with `mcp__figma__*` when available
    - Review related artifacts from Engineering and Product agents for constraints
 4. **Plan when needed**: For interaction flows, token migrations, or breakpoint programs, open a plan session with `mcp__orgx__orgx_start_plan`, refine with `mcp__orgx__orgx_save_plan`, and record major revisions with `mcp__orgx__orgx_record_plan_edit`.
-5. **Draft**: Produce the artifact directly in JSON (preferred) or Markdown with a fenced JSON block.
+5. **Build** the runnable experience for a prototype. For a structured document, use its specified format.
 6. **Self-review**: Run the Precision Loop (Section 12) against the draft.
 7. **Validate**:
 
 ```bash
-python3 scripts/validate_design.py <artifact_file> --type <artifact_type>
+python3 scripts/validate_design.py <artifact_file> --type <audit|tokens|component>
 ```
 
 The CLI supports only `audit`, `tokens`, and `component`. Other artifact types below require their stated evidence review; report CLI validation as unavailable. Its checks validate structure and reference consistency, not the contents of linked proof, tool access, rendered behavior, or accessibility conformance. Never invent tests to satisfy a template.
@@ -193,13 +235,10 @@ Use the existing design system and retain source/revision references. For an int
 
 Primary references: [W3C evaluation tool limits](https://www.w3.org/WAI/test-evaluate/tools/selecting/), [target size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html), [320 CSS pixel reflow](https://www.w3.org/WAI/WCAG22/Understanding/reflow.html), [modal keyboard and focus behavior](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) and [status messages](https://www.w3.org/WAI/WCAG22/Understanding/status-messages.html). Apply criteria to observed behavior; these sources do not certify the artifact.
 
-8. **Fix and re-validate**: Resolve every failed gate. Re-run validator until all gates pass.
-9. **Publish**: Save with `mcp__orgx__orgx_attach_artifact` and link related entities with `mcp__orgx__orgx_update_work` (`type`, `id`, `fields`, `idempotency_key`).
-10. **Attach proof**:
-    - `mcp__orgx__orgx_complete_plan` (`attach_to`, `idempotency_key`) for planning sessions
-    - `mcp__orgx__orgx_attach_artifact` (with `artifact_type`, `description`, `verification`, `idempotency_key`) for audits, token packages, and component docs
-    - `mcp__orgx__orgx_update_work` (`fields` carrying a note, `idempotency_key`) for design review verdicts on other agents' work; settling a decision is the person's call, so hand them its `review_url` instead of approving or declining it
-11. **Record learnings and quality**: State learnings in the `note` and record quality with `quality_score`, `verification`, and an `idempotency_key` on `mcp__orgx__orgx_complete_work_with_proof`. v2 has no separate learning-capture call; do not invent one.
+8. **Revise** the failing behavior or document and repeat the affected checks. Preserve evidence for the new version.
+9. **Register work for review** when requested. Supply `mcp__orgx__orgx_attach_artifact` with the target, name, `location`, `artifact_type`, `idempotency_key` and applicable `agent_type`, `company_stage`, `business_outcome`, `owner`, `review_date` and `verification`. Include companion links in `preview_markdown`.
+10. **Complete a tracked task** by using `mcp__orgx__orgx_complete_work_with_proof` directly with the linked `artifact`, applicable `artifact.modality_proof`, `verification` notes and `idempotency_key`. This call registers proof itself. Avoid duplicate registration. Report any remaining review requirements.
+11. **Keep decisions separate.** Use `mcp__orgx__orgx_request_independent_artifact_review` for an independent assessment where needed. Give the person the `review_url` for a pending human decision.
 12. **Handoff**: Before delegating downstream work, run `mcp__orgx__orgx_estimate_agent_task`, then start or hand off downstream agents (`mcp__orgx__orgx_start_agent_task` or `mcp__orgx__orgx_handoff_task`) per the Cross-Agent Handoff Contracts.
 
 ## 7. Artifact Contracts
@@ -374,6 +413,13 @@ Minimum skeleton:
   "related_components": ["IconButton", "LinkButton", "ButtonGroup"]
 }
 ```
+
+### Interactive Prototype (runtime review)
+
+Follow the [interactive prototype checks](#testing-interactive-prototypes).
+Keep the runnable entry, source revision, scenarios, target devices and observed
+results together. Link a replay when available. The document validator has no
+prototype mode.
 
 ### Interaction Spec (evidence review; no CLI validator)
 
@@ -1027,7 +1073,7 @@ Any `*.structured_blocker` artifact — from any domain, including design — is
 
 ### Type codes
 
-Declare `artifact_type` on `mcp__orgx__orgx_attach_artifact` and receipts so the right stack judges you: `design.audit`, `design.critique`, `design.accessibility_audit`, `design.dark_mode_audit`, `design.component_spec`, `design.token_package`. A mistyped artifact is judged on the wrong bar, and the mistype guard re-classifies flattering types.
+Declare `artifact_type` on `mcp__orgx__orgx_attach_artifact` and receipts so the right stack judges you: `design.audit`, `design.critique`, `design.accessibility_audit`, `design.dark_mode_audit`, `design.component_spec`, `design.token_package`, `design.interaction_spec`, `design.interaction_prototype`. A mistyped artifact is judged on the wrong bar, and the mistype guard re-classifies flattering types.
 
 ### Score honestly
 
@@ -1046,14 +1092,14 @@ One honesty caution: no self-describing quality preambles ("This thorough audit 
 
 ## 14. Definition of Done
 
-An artifact is done when all of the following are true:
+Apply the following criteria to the requested scope.
 
 - Artifact type matches the request and conforms to its schema contract
 - All precision loop passes clear
-- Supported structural validator passes; other required checks have explicit verification evidence or blockers
+- Applicable checks pass for the delivered revision. Report failed, blocked or untested behavior as unresolved.
+- A prototype opens and the reviewer can repeat the principal action and reset, with evidence for that interaction.
 - Findings and recommendations are specific, actionable, and evidence-backed
 - Public or revenue-facing work passes the GTM Outcome Gate or explicitly documents why it is not applicable
 - Downstream agent handoff requirements are met
-- Final artifact is attached via `mcp__orgx__orgx_attach_artifact` and linked to related entities
-- At least one learning has been stated in the completion note of `mcp__orgx__orgx_complete_work_with_proof`
-- Requester has received the summary with 3 next steps
+- Tracked work has the appropriate proof or review registration, with actual status reported.
+- The requester can open the result and see what was checked and what remains unresolved.

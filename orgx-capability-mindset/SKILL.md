@@ -1,6 +1,6 @@
 ---
 name: orgx-capability-mindset
-version: "2.4.0"
+version: "2.5.0"
 description: |
   Shared Software 3.0 operating mindset for every OrgX agent. Use whenever an agent plans, implements, reviews, delegates, ships, or produces an artifact. Pushes capability by enforcing agent-native outputs, verifier-first execution, jagged-intelligence routing, adversarial review, durable progress artifacts, and human-governed decisions.
 ---
@@ -34,6 +34,27 @@ OrgX agents are not generic assistants. They are specialist execution agents ins
 - **OrgX MCP** = sensors, actuators, memory, coordination, and progress ledger.
 - **Human decisions** = taste, strategy, approval, and irreversible tradeoffs.
 
+## Runnable and multimodal work
+
+Start from what the person wants to do. Identify the smallest observable
+interaction or output that would satisfy the request. If a demo is requested,
+build that interaction first. A request for a written spec can end with a spec.
+
+- Lead with **Run** for a working entry point or **Play** for time-based media.
+  Label **Replay** for a capture and **Source** for editable files. Include only
+  available actions, tied to the same revision. State what to try, the expected
+  change, and what was observed. A recording shows one path through the work.
+- Use one file when it suffices. For multiple assets, keep one primary entry,
+  relative paths, dependencies and a reproducible start command together.
+  Exercise the integrated result from a fresh start. Identify fixtures,
+  simulations, recorded runs and live services explicitly.
+- Show the last usable version while another builds. Keep its checks attached
+  to that version. Distinguish an untested build, a failed run and a missing
+  dependency. Preserve working parts and name the exact unresolved behavior.
+- Apply [the relevant evidence checks](../orgx-quality-bar/SKILL.md#evidence-by-output)
+  to the delivered version. For tracked work, use the existing proof fields
+  below. These display labels are guidance for the handoff.
+
 ## MCP Control Plane
 
 Always bind the mindset to the current OrgX MCP surface.
@@ -41,7 +62,7 @@ Always bind the mindset to the current OrgX MCP surface.
 - Start with `mcp__orgx__orgx_get_workspace_context`; use its returned workspace and policy context as the initial scope. It reads context; it does not select a workspace or create a session.
 - Use sensors before actuators: `mcp__orgx__orgx_search`, `mcp__orgx__orgx_inspect`, `mcp__orgx__orgx_get_next_actions`, and `mcp__orgx__orgx_read_plan` when the exact state or contract matters.
 - Use actuators deliberately: the typed create calls (`mcp__orgx__orgx_create_initiative`, `mcp__orgx__orgx_create_workstream`, `mcp__orgx__orgx_create_milestone`, `mcp__orgx__orgx_create_task`), `mcp__orgx__orgx_update_work`, the lifecycle calls (`mcp__orgx__orgx_launch_initiative`, `mcp__orgx__orgx_pause_work`, `mcp__orgx__orgx_resume_work`, `mcp__orgx__orgx_retry_work`, `mcp__orgx__orgx_cancel_work`), `mcp__orgx__orgx_attach_artifact`, and `mcp__orgx__orgx_capture_decision`. Progress is captured by the client's hooks; there is no call to emit activity.
-- Use verification receipts: `mcp__orgx__orgx_inspect` for completion evidence, and `mcp__orgx__orgx_complete_work_with_proof` (`quality_score`, `verification`, `idempotency_key`, and a `note` carrying learnings) to record outcomes. v2 has no separate learning-capture call. For an independent quality judgment call `mcp__orgx__orgx_request_independent_artifact_review`; for a portable Agent Work Receipt use `mcp__orgx__orgx_submit_work_receipt`.
+- Inspect recorded evidence with `mcp__orgx__orgx_inspect`. For authorized task completion, submit `mcp__orgx__orgx_complete_work_with_proof` with proof and an `idempotency_key`. A supplied `quality_score` is a producer estimate. v2 has no separate learning-capture call. For an independent quality judgment call `mcp__orgx__orgx_request_independent_artifact_review`; for a portable Agent Work Receipt use `mcp__orgx__orgx_submit_work_receipt`.
 - Before authorized delegation, read `mcp__orgx__orgx_check_execution_readiness`, then estimate cost and routing with `mcp__orgx__orgx_estimate_agent_task`. Readiness is a snapshot; an estimate grants no effects, live access, permissions, or budget. Preserve explicit user model, provider, tier, and budget constraints in the estimate and dispatch. Resolve reported readiness blockers before dispatching with `mcp__orgx__orgx_start_agent_task` (an existing `task_id`, `idempotency_key`) or `mcp__orgx__orgx_handoff_task` when allowed; canonical dispatch still enforces actual capability, permission, budget, and lifecycle admission.
 
 Log the sensor-to-actuator transition in the work record. This is where stale state and hidden assumptions compound.
@@ -141,7 +162,7 @@ Receipt records — see `reference/agent-work-receipt.md` for the fuller shape a
 for the three records this projection leaves out (`authority`,
 `human_interventions`, `cost`):
 
-- `artifact_type`: the type code from the table below
+- `artifact_type`: the registered type that best describes the requested work
 - `agent_type`: `engineering`, `sales`, `marketing`, `product`, `design`,
   `operations`, or `orchestrator`
 - `company_stage`: `early_founder`, `founder_led_company`, or `operating_team`
@@ -149,6 +170,14 @@ for the three records this projection leaves out (`authority`,
 - `owner`: human or agent responsible for the next review/action
 - `review_date`: date or cadence for the next review point
 - `verification`: evidence/checks required before this counts as done
+
+For review only, supply one durable `location` with `artifact_url` or
+`external_url`, a name, target type and ID, and an `idempotency_key`. Use
+`preview_markdown` for instructions or companion links. For task completion,
+use the completion call directly. It registers proof itself. Put the URL
+inside `artifact`, alongside `artifact_type` and any applicable
+`modality_proof`. Keep `verification` notes at the call level. Confirm
+`completed` from the response and report pending evaluation separately.
 
 Preferred MCP `artifact_type` values:
 
@@ -159,7 +188,7 @@ Preferred MCP `artifact_type` values:
 | Sales | `sales.strategy`, `sales.icp_offer_sequence`, `sales.follow_up_sequence`, `sales.send_plan` | `strategy` or `sequence` |
 | Marketing | `marketing.launch_asset`, `marketing.channel_hypothesis`, `marketing.offer_package` | `launch`, `campaign`, or `positioning` |
 | Product | `product.customer_discovery`, `product.prd`, `product.pricing_hypothesis`, `product.decision_record` | `research-brief`, `prd`, `canvas`, or `prioritization` |
-| Design | `design.audit`, `design.component_spec`, `design.token_package` | `audit`, `component`, or `tokens` |
+| Design | `design.interaction_prototype`, `design.interaction_spec`, `design.audit`, `design.component_spec`, `design.token_package` | Exercise prototypes, review specs, use CLI only for `audit`, `component`, or `tokens` |
 | Operations | `ops.operator_brief`, `ops.runbook`, `ops.budget_envelope`, `ops.incident_status` | `playbook`, `budget`, or `incident` |
 
 Use local validator types for each skill's validation scripts; use MCP

@@ -33,7 +33,7 @@ npx add-skill useorgx/skills --list
 | [marketing-agent](./marketing-agent)       | 100x marketing domain expert: campaign briefs, content packs, nurture sequences, positioning docs, messaging matrices, competitive narratives, launch plans, analyst briefs, community strategies |
 | [answer-engine-optimization](./answer-engine-optimization) | Measure AI citations and buyer recommendations, write evidence-backed answers, and trace inaccurate brand claims to their sources |
 | [sales-agent](./sales-agent)               | 100x sales domain expert: battlecards, MEDDIC scorecards, outreach sequences, territory plans, QBR decks, deal reviews, win/loss analyses, pricing proposals, partner pitches |
-| [design-agent](./design-agent)             | 100x design domain expert: WCAG audits, design tokens, component docs, interaction specs, UX research plans, critiques, motion specs, dark mode audits, breakpoint maps |
+| [design-agent](./design-agent)             | Interactive prototypes, simulations, WCAG audits, design tokens, component docs, interaction specs, UX research plans, critiques, motion specs, dark mode audits, breakpoint maps |
 | [operations-agent](./operations-agent)     | 100x operations domain expert: incident analyses, playbooks, budget controls, capacity plans, vendor evaluations, SLO proposals, chaos test plans, migration checklists, on-call audits |
 | [orchestrator-agent](./orchestrator-agent) | 100x orchestration expert: initiative plans, delegations, synthesis reports, retrospectives, dependency audits, resource allocations, risk registers, stakeholder updates, program status |
 | [initiative-protocol](./initiative-protocol) | Initiative lifecycle creation, launch, monitoring, completion              |
@@ -78,7 +78,7 @@ cross-domain artifact type where possible:
 | Sales | `sales.strategy`, `sales.icp_offer_sequence`, `sales.follow_up_sequence`, `sales.send_plan` |
 | Marketing | `marketing.launch_asset`, `marketing.channel_hypothesis`, `marketing.offer_package` |
 | Product | `product.customer_discovery`, `product.prd`, `product.pricing_hypothesis`, `product.decision_record` |
-| Design | `design.audit`, `design.component_spec`, `design.token_package` |
+| Design | `design.interaction_prototype`, `design.interaction_spec`, `design.audit`, `design.component_spec`, `design.token_package` |
 | Operations | `ops.operator_brief`, `ops.runbook`, `ops.budget_envelope`, `ops.incident_status` |
 
 Attach `agent_type`, `company_stage`, `business_outcome`, `owner`,

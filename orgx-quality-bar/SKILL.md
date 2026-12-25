@@ -1,12 +1,12 @@
 ---
 name: orgx-quality-bar
-version: "1.1.0"
+version: "1.2.0"
 description: |
   How OrgX judges artifacts — and how to produce work that passes honestly.
   Use whenever an agent writes, attaches, or reworks any artifact. Teaches the
   four-lens verification system (judged, measured, observed, outcome), domain
-  layer stacks, the 0.85 quality gate, artifact type codes and the mistype
-  guard, deterministic GTM sendability checks, and the rework loop.
+  layer stacks, runtime and playback evidence, artifact type codes, the
+  mistype guard, GTM sendability checks, and the rework loop.
 ---
 
 # OrgX Quality Bar
@@ -114,6 +114,30 @@ measured checks apply — a mistyped artifact is judged on the wrong bar.
 - Never declare a flattering type to get an easier stack. The mistype guard
   re-classifies, and a wrong stack produces feedback you cannot act on.
 
+## Evidence by output
+
+Test the exact revision in its intended environment. Match the proof to the
+delivered material and the actual gate. Scale the checks to the claims.
+
+| Work | Evidence to collect | Proof kind |
+| --- | --- | --- |
+| Interactive UI, simulation or 3D scene | Launch, exercise a consequential control, observe the effect, reset and repeat. Capture relevant device, timing and failure conditions. | `runtime` |
+| Audio or video | Play the exported file, inspect transitions, seek and finish. Check sync when sound and picture must align. | `playback` |
+| Code or service | Reproduce the entry command, test a real input and verify the expected output and failure path. | `execution` |
+| Dataset | Validate shape, source, units and a representative calculation. | `schema` |
+| Slides or spreadsheet | Open the actual export in the target viewer. Inspect layout and recompute key formulas when relevant. | `render` |
+| Mixed media | Exercise each essential part and the transitions between them, such as a chart selection updating the matching clip. | `mixed` |
+
+For a new task proof, `artifact.modality_proof` carries one `kind`, `status`
+(`passed`, `failed`, `blocked` or `not_run`), `artifact_version` set to `1`,
+an ISO `checked_at` with timezone and 1–30 `evidence_refs`. Each reference
+needs an actual `url` and can include `hash` and `description`. Use descriptions
+to identify the revision, input, observed result and limits. A blocked test
+needs a genuine record too. If no evidence exists, omit the claim and report
+the gap. Keep unresolved essential checks visible even when other parts pass.
+Producer evidence, independent review, human acceptance and production
+outcomes are separate. A screenshot alone establishes only the captured state.
+
 ## GTM Sendability (measured checks for sales/marketing)
 
 The applicability mode decides which checks run:
@@ -182,12 +206,16 @@ Don't:
 ## Wiring It Into the Loop
 
 - Before writing: check the type code you'll produce and skim its layer stack.
-- On attach: `orgx_attach_artifact` (or `orgx_complete_work_with_proof`) with
-  `artifact_type`, `business_outcome`, `owner`, `verification`.
-- On completion: `orgx_complete_work_with_proof` with `artifact`, `verification`, `idempotency_key`
-  (evidence URLs, reflecting what actually ran), `quality_score`, and a `note`
-  carrying learnings; v2 has no separate learning-capture call. For an
-  independent judgment use `orgx_request_independent_artifact_review`; a
-  portable Agent Work Receipt goes through `orgx_submit_work_receipt`.
-- On rework: respond to `metadata.rework_feedback`, then resubmit through the
-  same attach path so lineage links the versions.
+- Register work for review with `orgx_attach_artifact` using a durable
+  `location`, target, name, `artifact_type`, `verification` and `idempotency_key`.
+  Owner and business outcome belong on this attachment path.
+- For task completion, `orgx_complete_work_with_proof` registers its own
+  `artifact` with `artifact_type`, `artifact_url` or `external_url`, and applicable
+  evidence. The call takes `idempotency_key`, optional `verification` notes
+  and an optional `note` field. Check the returned status before claiming completion.
+- Use `orgx_request_independent_artifact_review` for an independent judgment
+  and `orgx_submit_work_receipt` for a portable Agent Work Receipt.
+- On rework, address `metadata.rework_feedback` and rerun affected checks.
+  For a replacement task proof, bind `artifact.predecessor` to the recorded
+  `artifact_id`, `expected_version` and `expected_updated_at`. Submit changed
+  material with a fresh retry key. Retain the old evidence on its own version.
