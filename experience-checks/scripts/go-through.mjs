@@ -61,6 +61,9 @@ export function rng(seed) {
 function witness() {
   const w = { frames: 0, last: performance.now(), gap: 0, errors: [], peak: 0, heard: 0, contexts: 0 };
   Object.defineProperty(window, '__witness', { value: w });
+  // A sound file can play without ever being on the page, so remember each one that starts.
+  Object.defineProperty(window, '__played', { value: new Set() }); const start = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function play(...a) { window.__played.add(this); return start.apply(this, a); };
   addEventListener('error', (e) => { if (w.errors.length < 20) w.errors.push(String(e.message || e.type)); });
   addEventListener('unhandledrejection', (e) => { if (w.errors.length < 20) w.errors.push(String(e.reason && e.reason.message ? e.reason.message : e.reason)); });
   const raf = window.requestAnimationFrame.bind(window);
@@ -251,7 +254,7 @@ export async function goThrough({ target, plan: planIn = {}, out, seconds = 12, 
     }
 
     // 6. Sound.
-    const heard = await page.evaluate(() => ({ ...window.__witness, files: [...document.querySelectorAll('audio,video')].filter((m) => !m.paused && !m.muted && m.currentTime > 0).length })).catch(() => null);
+    const heard = await page.evaluate(() => ({ ...window.__witness, files: [...new Set([...window.__played, ...document.querySelectorAll('audio,video')])].filter((m) => !m.paused && !m.muted && m.currentTime > 0).length })).catch(() => null);
     if (plan.sounds === true && heard) {
       if (heard.heard > 0 || heard.files > 0) hold('makes sound', heard.files ? 'A sound file played.' : `Sound came out, peak ${heard.peak.toFixed(2)}.`);
       else fail('makes sound', 'major', { kind: 'time', seconds: at() }, 'No sound came out while it was being used.', 'Start the sound on the first press, and check that it reaches the speakers.');
