@@ -51,6 +51,14 @@ observable acceptance evidence and bounded repair before escalation.
 4. **Outcome** — reality events (sent, replied, merged, shipped) recorded
    independently. Scored separately, never blended into judged scores.
 
+### When reading the file is not enough
+
+A game, a 3D world, a film or a piece of music can pass every reading of its
+source and still be broken. For work people play, explore, watch or listen to,
+the measured and observed lenses need someone or something to go through it. Use
+[orgx-experience-checks](../experience-checks), attach what its testers recorded,
+and list anything nobody went through as not checked.
+
 ## The 0.85 Gate
 
 - **0.85** is the suggested artifact-quality target. Read the versioned runtime
