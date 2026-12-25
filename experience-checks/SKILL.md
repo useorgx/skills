@@ -1,6 +1,6 @@
 ---
 name: orgx-experience-checks
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Make and check work that people play, explore, watch or listen to: games, 3D
   worlds, films made with code, music, simulations, interactive tools and physical
@@ -79,7 +79,23 @@ Read the pictures they save as well as the list. The testers catch what can be
 observed: blank openings, dead controls, places to get stuck, errors, silence,
 clipping, frozen pictures, phone overflow. They do not know whether it is good.
 
-## 5. Fix one thing, then go through it again
+## 5. Push it past where it opens
+
+Holding at the settings it opens with proves little. The faults people find are
+at the end of a slider, on a slower machine or in a louder room.
+
+- `go-through` pushes every slider, number box and list it finds to both ends, on
+  a fresh copy each time, and saves a picture of each. If one end breaks, it walks
+  back to say where the break starts. Use `always` in the plan for facts that must
+  stay true at every setting.
+- Look at each saved picture. A scene can be visibly wrong and still be running,
+  so the tester lists how it looks at its limits as **not checked**.
+- For a condition with no control (slower hands, shorter legs, more noise), build
+  one into the test and step it up until the piece breaks.
+- Report the breaking point next to the pass: "all 240 finish; it breaks once
+  everyone is 6% slower". A pass with no limit beside it hides the next fault.
+
+## 6. Fix one thing, then go through it again
 
 1. Take the worst located fault.
 2. Fix the cause, in the part that owns it.
@@ -92,18 +108,39 @@ Stop when the checks hold, the last version wins against the one before it, and
 the person says it is done. If two rounds in a row change nothing a person would
 notice, stop and say so.
 
-## 6. When the work is large
+## 7. When the work is large
 
 Read [the large-work guide](./reference/large-work.md). In short: give each
 helper a tiny job on one part, give one helper only the job of testing, and form
 small teams around one measurable mission. Do not ask many helpers to each
 "improve the game".
 
-## 7. Report it honestly
+## 8. Hand over the work, not a report on it
+
+Open on the running piece with the person able to take control at once. The
+replay, the checks and the source sit beside it. Then make four things possible:
+
+1. **Take control** of any version, at any setting the testers used.
+2. **Compare** two versions under the same setting and the same input.
+3. **See what failed**, at the spot where it failed, and take over from there.
+4. **Make it better**: change it by hand or in plain words, and have the testers
+   go again on the changed version before anyone calls it better.
+
+Every version keeps its own results. A change starts with none. See
+[testing interactive prototypes](../design-agent/SKILL.md#testing-interactive-prototypes)
+for how to save a runnable piece with its replay, source and evidence.
+
+## 9. Report it honestly
 
 Say what was gone through, for how long, on what kind of machine, what held, what
 was fixed, and what was not checked. A run on a machine without a graphics card
 says nothing about how smooth the piece is. Hearing a level is not hearing music.
+
+Add `--proof --url <link> --version <n>` to either tester and it also writes
+`proof.json`, the `modality_proof` record from
+[evidence by output](../orgx-quality-bar/SKILL.md#evidence-by-output): `runtime`
+for things people use, `playback` for things they watch or hear. It says `failed`
+if anything worse than a minor fault is left, and names what was not checked.
 
 When the work is tracked in OrgX, run `mcp__orgx__orgx_get_workspace_context`
 once for the person's own rules, then attach the piece and the tester's

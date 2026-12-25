@@ -3,9 +3,10 @@
  * Goes through a running piece the way a person would, and writes down what happened.
  *
  *   node go-through.mjs <file.html | http(s) url> [--plan plan.json] [--out dir] [--seconds 12] [--seed 1]
+ *                       [--proof --url <where the piece or its evidence lives> --version 1]
  *
  * It opens the piece, watches it untouched, tries every control the plan names,
- * then roams with a seeded mix of those controls. Everything it says was observed.
+ * roams with a seeded mix of those controls, then pushes every setting to both ends. Everything it says was observed.
  * Whatever it could not observe goes in `notChecked`; it is never counted as passed.
  *
  * Exit code: 0 nothing to fix, 1 something to fix, 2 the piece could not be gone through.
@@ -15,6 +16,7 @@ import { mkdirSync, writeFileSync, readFileSync, existsSync, statSync } from 'no
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { proofOf } from './proof.mjs';
 
 /** Fewer actions than this while roaming proves nothing. */
 const MIN_ACTIONS = 8;
@@ -30,18 +32,26 @@ const DEFAULT_PLAN = {
   start: null,
   // Facts the piece reports about itself through window.__work.state().
   goals: [],
+  // Facts that have to stay true at every setting, not only the one it opens with.
+  always: [],
+  // Settings to push to both ends. null finds every slider, number box and list on the page.
+  // A setting is { selector, name, values }. false leaves this out and says so.
+  limits: null,
   // Name of a number in state() that has to keep changing while someone plays.
   progress: null,
 };
 
 export function parseArgs(argv) {
-  const out = { target: null, plan: null, out: 'went-through', seconds: 12, seed: 1 };
+  const out = { target: null, plan: null, out: 'went-through', seconds: 12, seed: 1, proof: false, url: null, version: 1 };
   for (let i = 0; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--plan') out.plan = argv[++i];
     else if (a === '--out') out.out = argv[++i];
     else if (a === '--seconds') out.seconds = Number(argv[++i]);
     else if (a === '--seed') out.seed = Number(argv[++i]);
+    else if (a === '--proof') out.proof = true;
+    else if (a === '--url') out.url = argv[++i];
+    else if (a === '--version') out.version = Number(argv[++i]);
     else if (!out.target) out.target = a;
   }
   return out;
@@ -161,6 +171,18 @@ async function openAt(browser, url, size, plan, phone) {
   return { context, page, errors, loadMs, weigh: () => bytes };
 }
 
+/** Every setting on the page a person can push, with its two ends and the steps between. */
+const settingsOn = (page) => page.evaluate(() => [...document.querySelectorAll('input[type=range],input[type=number][min][max],select')].filter((e) => !e.disabled && e.getClientRects().length).slice(0, 8).map((e, i) => {
+  e.dataset.goThrough = String(i);
+  const name = (e.getAttribute('aria-label') || e.labels?.[0]?.innerText || e.id || e.name || `setting ${i + 1}`).trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (e.tagName === 'SELECT') return { selector: `[data-go-through="${i}"]`, name, values: [...e.options].filter((o) => !o.disabled).slice(0, 8).map((o) => o.value), list: true };
+  const lo = Number(e.min || 0); const hi = Number(e.max || 100); const step = Number(e.step) || (e.step === 'any' ? (hi - lo) / 100 : 1);
+  const near = (v) => String(Number(Math.min(hi, lo + Math.round((v - lo) / step) * step).toFixed(6)));
+  return { selector: `[data-go-through="${i}"]`, name, values: [...new Set([0, 0.25, 0.5, 0.75, 1].map((k) => near(lo + (hi - lo) * k)))] };
+}));
+
+const inRange = (g, state) => { const v = state?.[g.key]; return (g.min === undefined || v >= g.min) && (g.max === undefined || v <= g.max) && (g.is === undefined || v === g.is); };
+
 export async function goThrough({ target, plan: planIn = {}, out, seconds = 12, seed = 1, chromium }) {
   const plan = { ...DEFAULT_PLAN, ...planIn };
   const isUrl = /^https?:/.test(target);
@@ -212,6 +234,7 @@ export async function goThrough({ target, plan: planIn = {}, out, seconds = 12, 
       const where = { kind: 'control', control: name, seconds: at(), box: diff.box };
       if (broke) fail('answers', 'blocker', where, `Could not ${name}: ${broke}`, 'Make the control reachable where the plan says it is.');
       else if (answered) hold('answers', watched && beforeState ? `${name}: ${control.changes} went from ${JSON.stringify(watched.before)} to ${JSON.stringify(watched.after)}.` : seen ? `${name}: the picture answered.` : `${name}: a number, word or switch on the page changed. The picture itself did not clearly change.`);
+      else if (watched && beforeState && watched.before === undefined && watched.after === undefined) skip(`answers: ${name}`, `The piece does not report "${control.changes}", so nothing can say whether it changed. Report it, or correct the plan.`);
       else if (watched && beforeState) fail('answers', 'blocker', where, `${name}: "${control.changes}" stayed at ${JSON.stringify(watched.after)}.`, `Make "${name}" change ${control.changes}, or take the control away.`);
       else if (still > 3 || stillPart > 12) skip(`answers: ${name}`, 'The piece moves so much by itself that a picture cannot show whether it answered. Report state through window.__work.state().');
       else fail('answers', 'major', where, `${name}: the picture did not change more than it does untouched.`, `Make "${name}" do something a person can see, or take the control away.`);
@@ -248,7 +271,7 @@ export async function goThrough({ target, plan: planIn = {}, out, seconds = 12, 
     const state = await readState(page);
     if (plan.goals.length && !state) for (const g of plan.goals) skip(`goal: ${g.name}`, 'The piece does not report its state (window.__work.state).');
     else for (const g of plan.goals) {
-      const v = state[g.key]; const ok = (g.min === undefined || v >= g.min) && (g.max === undefined || v <= g.max) && (g.is === undefined || v === g.is);
+      const v = state[g.key]; const ok = inRange(g, state);
       if (ok) hold(`goal: ${g.name}`, `${g.key} is ${JSON.stringify(v)}.`);
       else fail(`goal: ${g.name}`, g.severity ?? 'major', { kind: 'state', key: g.key }, `${g.key} is ${JSON.stringify(v)}${g.min !== undefined ? `, needs at least ${g.min}` : ''}${g.max !== undefined ? `, needs at most ${g.max}` : ''}${g.is !== undefined ? `, needs ${JSON.stringify(g.is)}` : ''}.`, g.fix ?? `Bring ${g.key} into range.`);
     }
@@ -272,7 +295,43 @@ export async function goThrough({ target, plan: planIn = {}, out, seconds = 12, 
     const weight = isUrl ? run.weigh() : statSync(resolve(target)).size + run.weigh() * 0;
     await run.context.close();
 
-    // 8. A phone.
+    // 8. Pushed to its limits, on a fresh copy each time so one setting cannot hide another.
+    const limits = [];
+    if (plan.limits === false) skip('holds at its limits', 'The plan leaves this out, so it was only used at its own settings.');
+    else {
+      const scout = await openAt(browser, url, size, plan, false); const settings = Array.isArray(plan.limits) ? plan.limits : await settingsOn(scout.page); await scout.context.close();
+      if (!settings.length) skip('holds at its limits', 'No slider, number box or list was found. Name the settings in the plan under limits.');
+      /** Puts one setting at one value and says what went wrong there, or null. */
+      const tryAt = async (setting, value) => {
+        const t = await openAt(browser, url, size, plan, false);
+        try {
+          if (!Array.isArray(plan.limits)) await settingsOn(t.page);
+          const was = t.errors.length;
+          await act(t.page, { selector: setting.selector, set: String(value), after: 700 }, size);
+          for (const c of setting.then ?? []) await act(t.page, c, size);
+          const buf = await t.page.screenshot({ type: 'jpeg', quality: 72, timeout: 20000 }); const own = await readState(t.page); const frames = async () => t.page.evaluate(() => window.__witness.frames).catch(() => null);
+          const f0 = await frames(); await t.page.waitForTimeout(300); const f2 = await frames(); const caught = [...t.errors.slice(was), ...(await t.page.evaluate(() => window.__witness.errors).catch(() => []))];
+          const broken = plan.always.find((g) => own && !inRange(g, own));
+          const seen = f2 === null ? 'The piece stopped responding.' : caught.length ? `Error: ${caught[0].slice(0, 140)}` : await detail(judge, buf) < 2.5 ? 'The screen went to one flat colour.' : f0 > 5 && f2 === f0 ? 'The piece stopped drawing.' : broken ? `${broken.name ?? broken.key}: ${broken.key} is ${JSON.stringify(own[broken.key])}.` : null;
+          return { value, seen, buf };
+        } catch (e) { return { value, seen: `Could not set it: ${e.message.split('\n')[0]}`, buf: null }; } finally { await t.context.close(); }
+      };
+      await Promise.all(settings.map(async (setting) => {
+        const values = setting.values; const ends = setting.list || values.length <= 2 ? values : [values[0], values.at(-1)];
+        const tried = await Promise.all(ends.map((v) => tryAt(setting, v)));
+        // Broken at one end and sound at the other: walk in from the sound end to find where it starts.
+        if (!setting.list && values.length > 2 && Boolean(tried[0].seen) !== Boolean(tried.at(-1).seen)) tried.push(...await Promise.all(values.slice(1, -1).map((v) => tryAt(setting, v))));
+        const order = values.map((v) => tried.find((t) => t.value === v)).filter(Boolean); const down = Boolean(tried[0].seen) && !tried.find((t) => t.value === values.at(-1))?.seen;
+        const first = (down ? [...order].reverse() : order).find((t) => t.seen) ?? null;
+        for (const t of order.filter((q) => q.buf && (ends.includes(q.value) || q === first))) { const file = `limit-${setting.name.replace(/[^a-z0-9]+/gi, '-').slice(0, 24).toLowerCase()}-${String(t.value).replace(/[^a-z0-9.-]+/gi, '-').slice(0, 16)}.jpg`; writeFileSync(join(out, file), t.buf); t.file = file; stills.push({ file, at: 0, name: `${setting.name} at ${t.value}` }); }
+        limits.push({ name: setting.name, tried: order.map((t) => ({ value: t.value, held: !t.seen, ...(t.seen ? { seen: t.seen } : {}), ...(t.file ? { still: t.file } : {}) })), breaksAt: first?.value ?? null });
+        if (first) fail('holds at its limits', 'major', { kind: 'setting', setting: setting.name, value: first.value, ...(first.file ? { still: first.file } : {}) }, `${setting.name} at ${first.value}: ${first.seen}`, `Make it hold there, or stop ${setting.name} before ${first.value}.`);
+        else hold('holds at its limits', `${setting.name}: still running at ${ends.join(' and ')}.`);
+      }));
+      if (settings.length) skip('looks right at its limits', `${stills.filter((q) => q.file.startsWith('limit-')).length} picture(s) were saved with the settings pushed. Look at each one: a broken picture can still be running.`);
+    }
+
+    // 9. A phone.
     if (plan.phone) {
       const small = { width: 390, height: 844 };
       const p = await openAt(browser, url, small, { ...plan, start: plan.start }, true);
@@ -293,7 +352,7 @@ export async function goThrough({ target, plan: planIn = {}, out, seconds = 12, 
     skip('is it good', 'Nothing here judges taste. Put two versions side by side and ask a person.');
     const rank = { blocker: 0, major: 1, minor: 2 };
     findings.sort((a, b) => rank[a.severity] - rank[b.severity]);
-    const report = { schema: 1, target, seed, seconds, took: Math.round((Date.now() - started) / 1000), bytes: weight, untouched: Math.round(still * 100) / 100, reportsState: Boolean(state), findings, held, notChecked, steps, stills };
+    const report = { schema: 1, target, seed, seconds, took: Math.round((Date.now() - started) / 1000), bytes: weight, untouched: Math.round(still * 100) / 100, reportsState: Boolean(state), findings, held, notChecked, limits, steps, stills };
     writeFileSync(join(out, 'went-through.json'), JSON.stringify(report, null, 1));
     return report;
   } finally { await browser.close(); }
@@ -306,11 +365,12 @@ export function summary(r) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const a = parseArgs(process.argv.slice(2));
-  if (!a.target || (!/^https?:/.test(a.target) && !existsSync(a.target))) { console.error('Usage: node go-through.mjs <file.html | url> [--plan plan.json] [--out dir] [--seconds 12] [--seed 1]'); process.exit(2); }
+  if (!a.target || (!/^https?:/.test(a.target) && !existsSync(a.target))) { console.error('Usage: node go-through.mjs <file.html | url> [--plan plan.json] [--out dir] [--seconds 12] [--seed 1] [--proof --url <link> --version 1]'); process.exit(2); }
   let chromium;
   try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.error('Playwright is not installed here, so nothing was gone through. Install playwright and its Chromium, or say the piece was not checked.'); process.exit(2); }
   try {
     const r = await goThrough({ ...a, plan: a.plan ? JSON.parse(readFileSync(a.plan, 'utf8')) : {}, chromium });
+    if (a.proof) { writeFileSync(join(a.out, 'proof.json'), JSON.stringify(proofOf(r, { kind: 'runtime', version: a.version, url: a.url ?? (/^https:/.test(a.target) ? a.target : null), target: a.target }), null, 1)); if (!a.url && !/^https:/.test(a.target)) console.log('  proof.json has no link yet. Add --url with the place a reviewer can open.'); }
     console.log(summary(r)); process.exit(r.findings.some((f) => f.severity !== 'minor') ? 1 : 0);
   } catch (e) { console.error(`Could not go through it: ${e.message}`); process.exit(2); }
 }

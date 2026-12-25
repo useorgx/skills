@@ -1,5 +1,5 @@
 name = "orgx-experience-checks"
-version = "1.0.0"
+version = "1.1.0"
 description = "Make and check work that people play, explore, watch or listen to: games, 3D worlds, films made with code, music, simulations, interactive tools and physical designs. Includes local testers that go through a piece and locate each fault on it."
 entry_instructions = "SKILL.md"
 required_tools = ["mcp__orgx__orgx_get_workspace_context", "mcp__orgx__orgx_attach_artifact"]

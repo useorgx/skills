@@ -3,6 +3,7 @@
  * Watches a finished film, or listens to a finished track, from start to end.
  *
  *   node watch-through.mjs <file.mp4 | file.mp3 | ...> [--plan plan.json] [--out dir]
+ *                         [--proof --url <where the film or its evidence lives> --version 1]
  *
  * plan: { "seconds": [min, max], "sound": true, "stillOk": [[from, to]], "loudness": [-20, -12] }
  *
@@ -15,6 +16,7 @@ import { promisify } from 'node:util';
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { proofOf } from './proof.mjs';
 const run = promisify(execFile);
 const ff = async (args) => (await run('ffmpeg', ['-hide_banner', '-nostats', ...args], { maxBuffer: 64e6 })).stderr;
 const spans = (log, name) => { const s = [...log.matchAll(new RegExp(`${name}_start: ?(-?[\\d.]+)`, 'g'))].map((m) => +m[1]); const e = [...log.matchAll(new RegExp(`${name}_end: ?(-?[\\d.]+)`, 'g'))].map((m) => +m[1]); return s.map((a, i) => [Math.max(0, a), e[i] ?? null]); };
@@ -64,10 +66,11 @@ export async function watchThrough({ target, plan = {}, out }) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const argv = process.argv.slice(2); const opt = (n, d) => { const i = argv.indexOf(n); return i < 0 ? d : argv.splice(i, 2)[1]; };
-  const plan = opt('--plan', null); const out = opt('--out', 'watched-through'); const target = argv[0];
+  const plan = opt('--plan', null); const out = opt('--out', 'watched-through'); const url = opt('--url', null); const version = Number(opt('--version', 1)); const proof = argv.includes('--proof') && argv.splice(argv.indexOf('--proof'), 1); const target = argv[0];
   if (!target || !existsSync(target)) { console.error('Usage: node watch-through.mjs <film or track> [--plan plan.json] [--out dir]'); process.exit(2); }
   try {
     const r = await watchThrough({ target, plan: plan ? JSON.parse(readFileSync(plan, 'utf8')) : {}, out });
+    if (proof) { writeFileSync(join(out, 'proof.json'), JSON.stringify(proofOf(r, { kind: 'playback', version, url, target }), null, 1)); if (!url) console.log('  proof.json has no link yet. Add --url with the place a reviewer can open.'); }
     console.log([`${r.findings.length} to fix, ${r.held.length} held, ${r.notChecked.length} not checked`, ...r.findings.map((f) => `  ${f.severity.padEnd(7)} ${f.check}: ${f.seen}\n          fix: ${f.fix}`), ...r.held.map((h) => `  held    ${h.check}: ${h.seen}`), ...r.notChecked.map((n) => `  not checked  ${n.check}: ${n.why}`)].join('\n'));
     process.exit(r.findings.length ? 1 : 0);
   } catch (e) { console.error(`Could not watch it: ${e.message.split('\n')[0]}`); process.exit(2); }
