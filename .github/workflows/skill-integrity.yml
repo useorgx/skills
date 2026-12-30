@@ -26,6 +26,8 @@ jobs:
           python-version: "3.11"
       - name: Check OrgX skill tool drift
         run: python3 scripts/check_skill_tool_drift.py
+      - name: Check the OrgX plugin matches its skills
+        run: python3 scripts/build_agent_plugin.py --check
       - name: Check product artifact validation regressions
         run: python3 -B -m unittest discover -s product-agent/scripts -p 'test_validate_artifact.py' -v
       - name: Check the film and sound tester finds planted faults
