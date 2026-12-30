@@ -110,8 +110,10 @@ Never say that a rule is blocked or enforced unless its status is `on`, and tell
 the person what a signed block covers:
 
 - It stops Claude Code, Codex, Cursor and Gemini CLI on each computer where they
-  ran `npx @useorgx/cli init`, while that computer is online and signed in to
-  OrgX. Other tools read the rule but are not stopped.
+  ran `npx @useorgx/cli init`. Once a computer has the rule, it also holds
+  offline. Other tools read the rule but are not stopped.
+- Codex stops nothing until they approve OrgX's hooks there once, with
+  `/hooks`.
 - It covers only the files and commands in the answer's `block.stops`. The same
   result reached through another file, or a command written another way, is not
   caught.
