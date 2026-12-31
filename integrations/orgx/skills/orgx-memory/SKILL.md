@@ -69,8 +69,10 @@ mcp__orgx__orgx_update_work {
 
 ## Ask for a rule to be blocked
 
-When a rule forbids something a coding tool could do, send `stops` with it. Ask
-the person which file or command they mean, and never guess.
+Some rules can also stop a coding tool from making the change. When the person
+named a file or a command, send `stops` with the rule. When they named none,
+leave `stops` out and do not ask for a file name: OrgX looks for the file in the
+repositories they linked to it.
 
 ```text
 mcp__orgx__orgx_update_work {
@@ -97,23 +99,26 @@ characters:
 
 A rule with `about` or `remove` cannot have `stops`.
 
-**Nothing is blocked until the person signs.** You can only ask. Read the
+**Nothing is blocked until the person approves it.** You can only ask. Read the
 rule's `block.status` in the answer and tell the person what it means:
 
 - `needs_you`: give them the link in the answer's `message`. Nothing is blocked
-  until they sign there with their passkey.
-- `on`: they signed it before, and it is in force. Only they can change it.
+  until they approve it there.
+- `on`: they approved it before, and it is in force. Say what it stops. Do not
+  say that you switched it on. Only they can change it.
 - `off`: they already chose not to block this. Do not ask again.
-- `not_proposed`: the rule is saved, but nothing is blocked.
+- `not_proposed`, or no `block`: the rule is saved, but nothing is blocked.
 
 Never say that a rule is blocked or enforced unless its status is `on`, and tell
-the person what a signed block covers:
+the person what an approved block covers:
 
 - It stops Claude Code, Codex, Cursor and Gemini CLI on each computer where they
   ran `npx @useorgx/cli init`. Once a computer has the rule, it also holds
   offline. Other tools read the rule but are not stopped.
 - Codex stops nothing until they approve OrgX's hooks there once, with
   `/hooks`.
+- It also holds a pull request that changes one of those files, in a repository
+  they linked to OrgX, until they allow it.
 - It covers only the files and commands in the answer's `block.stops`. The same
   result reached through another file, or a command written another way, is not
   caught.
