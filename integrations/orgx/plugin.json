@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "orgx",
+  "version": "0.1.0",
+  "description": "One set of facts and rules for all your AI tools. Read it at the start of work, add to it, and pick up work that another tool started.",
+  "author": {
+    "name": "OrgX",
+    "url": "https://useorgx.com"
+  },
+  "homepage": "https://useorgx.com",
+  "repository": "https://github.com/useorgx/skills",
+  "license": "MIT",
+  "keywords": ["orgx", "memory", "rules", "agent-skills", "mcp"],
+  "extensions": {
+    "com.nousresearch.hermes": {
+      "servers": {
+        "orgx": { "trust": "untrusted" }
+      }
+    }
+  }
+}

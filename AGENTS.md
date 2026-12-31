@@ -37,6 +37,9 @@ bash .codex/maintenance-cloud.sh
 
 ```bash
 python3 scripts/check_skill_tool_drift.py
+python3 scripts/build_agent_plugin.py --check
 ```
 
 Run the drift checker before claiming skill changes are ready. It is the minimum proof that skill files still reference valid OrgX MCP tool names and supported API contracts.
+
+The second check fails when a skill copied into the OrgX plugin (`integrations/orgx`) no longer matches its source. Edit the source, then run `python3 scripts/build_agent_plugin.py` to copy it again.

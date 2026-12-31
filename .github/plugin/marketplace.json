@@ -1,0 +1,13 @@
+{
+  "name": "orgx",
+  "owner": {
+    "name": "OrgX"
+  },
+  "plugins": [
+    {
+      "name": "orgx",
+      "description": "One set of facts and rules for all your AI tools. Read it at the start of work, add to it, and pick up work that another tool started.",
+      "source": "./integrations/orgx"
+    }
+  ]
+}

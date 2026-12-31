@@ -60,6 +60,34 @@ Existing user authorization carries forward without repeated approval prompts.
 }
 ```
 
+## OrgX as One Plugin
+
+[integrations/orgx](./integrations/orgx) is OrgX in the open
+[Agent Plugins](https://agent-plugins.org) format, so one package installs in every
+tool that supports it. It holds the connection to OrgX and two skills:
+[orgx-memory](./integrations/orgx/skills/orgx-memory) reads and saves your facts and
+rules and picks up work that another tool started, and
+[morning-briefing](./morning-briefing) shows where work stands.
+
+```bash
+# Codex
+codex plugin marketplace add useorgx/skills
+codex plugin add orgx@orgx
+
+# GitHub Copilot CLI
+copilot plugin marketplace add useorgx/skills
+copilot plugin install orgx@orgx
+```
+
+For other tools, see the [client list](https://agent-plugins.org/compatible-clients).
+The package holds no login, so your tool asks you to sign in to OrgX. It cannot stop
+an action by itself. OrgX blocks what breaks a rule only after you sign that rule, and
+only in Claude Code, Codex, Cursor and Gemini CLI on a computer where you ran
+`npx @useorgx/cli init`.
+
+The package's `morning-briefing` is a copy. Edit the one at the top of this repository,
+then run `python3 scripts/build_agent_plugin.py`.
+
 ## Founder/Team Artifact Contract
 
 All role agents inherit the shared

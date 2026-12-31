@@ -11,7 +11,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILL_DIRS = sorted(
-    path for path in ROOT.iterdir() if path.is_dir() and (path / "SKILL.md").exists()
+    path
+    for path in [*ROOT.iterdir(), *ROOT.glob("integrations/*/skills/*")]
+    if path.is_dir() and (path / "SKILL.md").exists()
 )
 FILE_NAMES = ("SKILL.md", "instructions.md", "skill.toml")
 ORGX_TOOL_RE = re.compile(r"mcp__orgx__([a-zA-Z0-9_]+)")
